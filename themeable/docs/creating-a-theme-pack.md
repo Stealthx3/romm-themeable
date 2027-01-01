@@ -229,6 +229,8 @@ RomM's older interface (users can still switch to it) doesn't read design tokens
 }
 ```
 
+v1 picks white or black text for each color from RomM's stock palette, not from yours: white on the stock dark `background`, `surface` and `toplayer`, black on the light ones. If your pack makes dark mode light or light mode dark, also set the text colors `on-background`, `on-surface` and `on-toplayer`, and `toplayer` itself, or the text disappears. The built-in `contrast-dark` and `contrast-light` packs do this.
+
 ## What gets checked
 
 When packs compile, each one is validated, and problems show in Branding with the key at fault:

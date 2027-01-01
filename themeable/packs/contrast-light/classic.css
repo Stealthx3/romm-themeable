@@ -1,0 +1,4 @@
+/* v1 fades secondary text by mode; light mode's 0.6 leaves it under 7:1. */
+.v-theme--light {
+  --v-medium-emphasis-opacity: 0.7;
+}

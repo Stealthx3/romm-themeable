@@ -937,6 +937,49 @@ test("accessibility packs keep every text color at 7:1 on their page", async () 
   }
 });
 
+test("every built-in pack keeps v1's text readable on its page, cards and top layer", async () => {
+  const { findPacks, openPackFiles } = await import("../lib/packfiles.mjs");
+  const { loadPack } = await import("../lib/pack.mjs");
+  const { parseVuetifyThemes } = await import("../lib/example.mjs");
+  const stock = parseVuetifyThemes(readFileSync(join(repo, "frontend/src/styles/themes.ts"), "utf8"));
+  // Vuetify picks white or black text from RomM's stock palette, not from the pack's.
+  const stockText = { dark: "#ffffff", light: "#000000" };
+  // Vuetify's default strength of body and secondary text in each mode.
+  const strengths = { dark: { high: 1, medium: 0.7 }, light: { high: 0.87, medium: 0.6 } };
+  const channels = (hex) => hexToRgbTriplet(hex).split(",").map(Number);
+  const mix = (text, ground, alpha) =>
+    `#${channels(text).map((c, i) => Math.round(c * alpha + channels(ground)[i] * (1 - alpha)).toString(16).padStart(2, "0")).join("")}`;
+  for (const mode of ["dark", "light"]) {
+    for (const ground of ["background", "surface", "toplayer"]) {
+      const [own, other] = [stockText[mode], stockText[mode === "dark" ? "light" : "dark"]];
+      assert.ok(contrast(own, stock[mode][ground]) > contrast(other, stock[mode][ground]), `stock ${mode} ${ground} no longer takes ${own} text`);
+    }
+  }
+  const problems = [];
+  for (const found of findPacks(join(here, "../packs"))) {
+    const { files, pack } = loadPack(openPackFiles(found));
+    const least = pack.id.startsWith("contrast-") ? 7 : 4.5;
+    const css = pack.extraCss ? files.read(pack.extraCss).toString("utf8") : "";
+    for (const mode of ["dark", "light"]) {
+      const colors = { ...stock[mode], ...pack.vuetify?.[mode] };
+      const strength = { ...strengths[mode] };
+      const rule = css.match(new RegExp(`\\.v-theme--${mode} \\{([^}]*)\\}`))?.[1] ?? "";
+      for (const m of rule.matchAll(/--v-(high|medium)-emphasis-opacity:\s*([\d.]+)/g)) strength[m[1]] = Number(m[2]);
+      for (const ground of ["background", "surface", "toplayer"]) {
+        // Each ground has its own text color; body and secondary text also take the page's.
+        for (const from of new Set([ground, "background"])) {
+          const text = colors[`on-${from}`] ?? stockText[mode];
+          for (const [name, alpha] of Object.entries(strength)) {
+            const ratio = contrast(mix(text, colors[ground], alpha), colors[ground]);
+            if (ratio < least) problems.push(`${pack.id}: ${mode} on-${from} at ${name} emphasis is ${ratio.toFixed(2)}:1 on ${ground} ${colors[ground]}; needs ${least}:1`);
+          }
+        }
+      }
+    }
+  }
+  assert.deepEqual(problems, []);
+});
+
 test("pack tags are validated, and the schema agrees with the validator", async () => {
   const { PACK_TAGS_MAX } = await import("../lib/pack.mjs");
   const check = (tags) => validatePack({ files: folderFiles(tmpdir()), pack: { id: "t", name: "T", tags } }).errors.join();

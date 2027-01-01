@@ -102,24 +102,39 @@
     "dark": {
       "primary": "#1f5fe0",
       "secondary": "#a8c1ff",
+      "accent": "#ffd400",
       "background": "#000000",
       "surface": "#121212",
       "error": "#ff7a7a",
       "success": "#4ade80",
       "warning": "#ffd400",
-      "info": "#8ec5ff"
+      "info": "#8ec5ff",
+      "on-background": "#ffffff",
+      "on-surface": "#ffffff",
+      "toplayer": "#171717",
+      "on-toplayer": "#ffffff",
+      "romm-red": "#ff7a7a",
+      "romm-gray": "#b3b3b3"
     },
     "light": {
       "primary": "#1f5fe0",
       "secondary": "#a8c1ff",
+      "accent": "#ffd400",
       "background": "#000000",
       "surface": "#121212",
       "error": "#ff7a7a",
       "success": "#4ade80",
       "warning": "#ffd400",
-      "info": "#8ec5ff"
+      "info": "#8ec5ff",
+      "on-background": "#ffffff",
+      "on-surface": "#ffffff",
+      "toplayer": "#171717",
+      "on-toplayer": "#ffffff",
+      "romm-red": "#ff7a7a",
+      "romm-gray": "#b3b3b3"
     }
   },
+  "extraCss": "classic.css",
   "assets": {
     "/assets/isotipo.svg": "assets/isotipo.svg",
     "/assets/logotipo.svg": "assets/logotipo.svg",

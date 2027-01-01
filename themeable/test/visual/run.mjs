@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Loads the login screen for stock, every built-in pack and one archive in the themes folder, in both
-// modes, through the patched nginx, asserting each theme took effect; writes screenshots and report.md/report.json.
+// modes, through the patched nginx, asserting each theme took effect; then the High Contrast packs on the v1
+// login screen, asserting its text is readable. Writes screenshots and report.md/report.json.
 import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -27,6 +28,7 @@ mkdirSync(join(out, "shots"), { recursive: true });
 const SCHEMES = ["dark", "light"];
 const ROUTE = "/login";
 const MIN_CHANGED = 0.01;
+const MIN_CONTRAST = 7;
 
 const { chromium } = await import(pathToFileURL(join(repo, "frontend/node_modules/playwright/index.mjs")).href);
 const cssReferences = loadCatalog(join(mod, "catalog")).cssReferences ?? {};
@@ -99,6 +101,51 @@ async function checkFiles(page, urls, files, failures) {
   }
 }
 
+/** Contrast of each visible text on the page; null where no solid color lies behind it, such as on a picture. */
+async function textContrasts(page) {
+  return page.evaluate(() => {
+    const ctx = new OffscreenCanvas(1, 1).getContext("2d", { willReadFrequently: true });
+    const parse = (color) => {
+      ctx.clearRect(0, 0, 1, 1);
+      ctx.fillStyle = color;
+      ctx.fillRect(0, 0, 1, 1);
+      const [r, g, b, a] = ctx.getImageData(0, 0, 1, 1).data;
+      return { rgb: [r, g, b], a: a / 255 };
+    };
+    const over = (top, a, under) => top.map((c, i) => c * a + under[i] * (1 - a));
+    const lum = (rgb) => {
+      const [r, g, b] = rgb.map((v) => (v / 255 <= 0.03928 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4));
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    };
+    const found = [];
+    for (const el of document.querySelectorAll("#application *")) {
+      const text = [...el.childNodes].filter((n) => n.nodeType === Node.TEXT_NODE).map((n) => n.data.trim()).join("");
+      if (!text || el.closest("[disabled]") || !el.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
+      const color = parse(getComputedStyle(el).color);
+      const tints = [];
+      let alpha = color.a;
+      let ground = null;
+      for (let at = el; at; at = at.parentElement) {
+        const style = getComputedStyle(at);
+        const bg = parse(style.backgroundColor);
+        if (style.backgroundImage !== "none") break;
+        if (bg.a === 1) ground = bg.rgb;
+        else if (bg.a) tints.unshift(bg);
+        alpha *= Number(style.opacity);
+        if (ground) break;
+      }
+      let ratio = null;
+      if (ground) {
+        for (const tint of tints) ground = over(tint.rgb, tint.a, ground);
+        const [hi, lo] = [lum(over(color.rgb, alpha, ground)), lum(ground)].sort((a, b) => b - a);
+        ratio = (hi + 0.05) / (lo + 0.05);
+      }
+      found.push({ text, ratio });
+    }
+    return found;
+  });
+}
+
 const RANDOM_LOADS = 4;
 const results = [];
 let browser;
@@ -106,17 +153,23 @@ try {
   await waitFor(`${base}/themeable/`);
   browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
 
-  async function capture(theme, scheme) {
+  async function capture(theme, scheme, ui = "v2") {
     const ctx = await browser.newContext({ colorScheme: scheme, viewport: { width: 1280, height: 800 } });
     // RomM follows its own "settings.theme" (default dark), not the browser's color scheme.
-    await ctx.addInitScript((mode) => localStorage.setItem("settings.theme", mode), scheme);
+    await ctx.addInitScript(
+      ([mode, version]) => {
+        localStorage.setItem("settings.theme", mode);
+        localStorage.setItem("settings.uiVersion", version);
+      },
+      [scheme, ui],
+    );
     const page = await ctx.newPage();
     const errors = [];
     page.on("pageerror", (e) => errors.push(e.message));
     await page.goto(`${base}${ROUTE}?${CLIENT.url_param}=${theme}`, { waitUntil: "networkidle" });
     await page.waitForTimeout(1000);
     const shot = await page.screenshot();
-    writeFileSync(join(out, "shots", `${theme}-${scheme}.png`), shot);
+    writeFileSync(join(out, "shots", `${theme}-${scheme}${ui === "v1" ? "-v1" : ""}.png`), shot);
     return { ctx, page, errors, shot };
   }
 
@@ -180,6 +233,24 @@ try {
     }
   }
 
+  // v1 draws its login text on a tinted card and on the login picture, whatever the pack's palette says.
+  for (const { pack } of packs.filter((p) => p.pack.id.startsWith("contrast-"))) {
+    for (const scheme of SCHEMES) {
+      const { ctx, page, errors } = await capture(pack.id, scheme, "v1");
+      const failures = errors.map((e) => `page error: ${e}`);
+      for (const selector of [".translucent .v-label", ".translucent .text-blue", "#language-selector", "#version"]) {
+        if (!(await page.locator(selector).count())) failures.push(`the v1 login screen has no ${selector}`);
+      }
+      const texts = await textContrasts(page);
+      for (const { text, ratio } of texts) {
+        if (ratio === null) failures.push(`"${text}" has no solid color behind it`);
+        else if (ratio < MIN_CONTRAST) failures.push(`"${text}" is ${ratio.toFixed(1)}:1; needs ${MIN_CONTRAST}:1`);
+      }
+      results.push({ theme: `${pack.id} on v1`, scheme, failures, lowest: Math.min(...texts.map((t) => t.ratio ?? 1)) });
+      await ctx.close();
+    }
+  }
+
   // Random: each load in one browser deals a different pack, and its artwork and tab icons follow.
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
   const page = await ctx.newPage();
@@ -212,7 +283,7 @@ const failed = results.filter((r) => r.failures.length);
 const table = [
   "| Theme | Mode | Pixels changed vs stock | Result |",
   "| --- | --- | --- | --- |",
-  ...results.map((r) => `| ${r.theme} | ${r.scheme} | ${r.dealt ? `dealt ${r.dealt.join(", ")}` : r.theme === STOCK_ID ? "baseline" : `${(r.changed * 100).toFixed(1)}%`} | ${r.failures.length ? r.failures.join("; ") : "pass"} |`),
+  ...results.map((r) => `| ${r.theme} | ${r.scheme} | ${r.dealt ? `dealt ${r.dealt.join(", ")}` : r.lowest ? `lowest text contrast ${r.lowest.toFixed(1)}:1` : r.theme === STOCK_ID ? "baseline" : `${(r.changed * 100).toFixed(1)}%`} | ${r.failures.length ? r.failures.join("; ") : "pass"} |`),
 ].join("\n");
 const report = [
   "## themeable visual check",

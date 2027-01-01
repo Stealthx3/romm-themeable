@@ -1,0 +1,101 @@
+/* RomM's classic v1 interface only: what its palette in theme.json can't reach. The second selector is for apps that scope a theme to part of the page. */
+&:is(html:not(.r-v2), html:not(.r-v2) *) {
+  /* Light mode fades body and secondary text; give it dark mode's strength. */
+  .v-theme--light {
+    --v-high-emphasis-opacity: 1;
+    --v-medium-emphasis-opacity: 0.7;
+  }
+
+  /* v1 puts this text on covers, avatars and the login picture, tinted black or white by mode. */
+  .translucent,
+  .text-shadow,
+  #language-selector {
+    background: rgb(var(--v-theme-surface)) !important;
+  }
+  .text-shadow {
+    color: rgb(var(--v-theme-on-surface));
+    text-shadow: none !important;
+  }
+  #language-selector,
+  #version {
+    padding-inline: 8px;
+    border-radius: 4px;
+  }
+  /* The name's background covers this picture down to a thin strip. */
+  .v-list-img {
+    visibility: hidden;
+  }
+
+  /* The blurred cover behind a game's name can be any color. */
+  .background-image {
+    visibility: hidden;
+  }
+
+  /* primary also fills buttons under white text, so as text it takes the secondary color. */
+  .text-primary {
+    color: rgb(var(--v-theme-secondary));
+  }
+
+  /* Vuetify's own fixed colors. */
+  .text-blue {
+    color: rgb(var(--v-theme-info));
+  }
+  .text-grey {
+    color: rgb(var(--v-theme-romm-gray));
+  }
+  .text-red {
+    color: rgb(var(--v-theme-romm-red));
+  }
+
+  /* These chips already have a fill; a second tint brings their red text under 7:1. */
+  .bg-toplayer > .v-chip__underlay {
+    opacity: 0;
+  }
+
+  /* The profile page nests one subtitle in another, which fades it twice. */
+  .v-list-item-subtitle .v-list-item-subtitle {
+    opacity: 1;
+  }
+
+  /* Summaries and notes take their colors from the mode, not from the palette. */
+  .md-editor-previewOnly {
+    --md-bk-color: rgb(var(--v-theme-surface)) !important;
+  }
+  .md-editor-previewOnly .vuepress-theme {
+    --md-theme-color: rgb(var(--v-theme-on-surface));
+    --md-theme-heading-color: rgb(var(--v-theme-on-surface));
+    --md-theme-link-color: rgb(var(--v-theme-secondary));
+    --md-theme-link-hover-color: rgb(var(--v-theme-secondary));
+    --md-theme-code-inline-color: rgb(var(--v-theme-on-toplayer));
+    --md-theme-code-inline-bg-color: rgb(var(--v-theme-toplayer));
+    --md-theme-code-block-color: rgb(var(--v-theme-on-toplayer));
+    --md-theme-code-block-bg-color: rgb(var(--v-theme-toplayer));
+    --md-theme-code-line-number-color: rgb(var(--v-theme-on-toplayer));
+    --md-theme-table-stripe-color: rgb(var(--v-theme-toplayer));
+  }
+
+  /* The note editor fixes its light mode's text color, so it keeps RomM's boxes; only its dark text is faint. */
+  .md-editor:not(.md-editor-previewOnly)[data-theme="dark"] {
+    --md-color: #ffffff;
+  }
+
+  /* #container is the sign-in, register, reset and setup pages. v1 can't read the pack's tokens, so these repeat them. */
+  #container .v-field {
+    border-bottom: 2px solid #8f8f8f;
+  }
+  /* Setup's first step has an empty, disabled button; the submit buttons keep their edge while disabled. */
+  #container .v-btn.bg-toplayer,
+  #container .v-btn:enabled {
+    outline: 1px solid #8f8f8f;
+    outline-offset: -1px;
+    padding-inline: 8px;
+  }
+  #container .v-field--focused {
+    outline: 3px solid #ffd400;
+    outline-offset: 3px;
+  }
+  #container .v-btn:focus-visible:enabled {
+    outline: 3px solid #ffd400;
+    outline-offset: -3px;
+  }
+}

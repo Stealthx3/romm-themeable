@@ -10,11 +10,20 @@
   .translucent,
   .text-shadow,
   #language-selector {
-    background: rgb(var(--v-theme-background)) !important;
+    background: rgb(var(--v-theme-surface)) !important;
   }
   .text-shadow {
-    color: rgb(var(--v-theme-on-background));
+    color: rgb(var(--v-theme-on-surface));
     text-shadow: none !important;
+  }
+  #language-selector,
+  #version {
+    padding-inline: 8px;
+    border-radius: 4px;
+  }
+  /* The name's background covers this picture down to a thin strip. */
+  .v-list-img {
+    visibility: hidden;
   }
 
   /* The blurred cover behind a game's name can be any color. */
@@ -43,10 +52,30 @@
     opacity: 0;
   }
 
+  /* The profile page nests one subtitle in another, which fades it twice. */
+  .v-list-item-subtitle .v-list-item-subtitle {
+    opacity: 1;
+  }
+
   /* Summaries and notes take their colors from the mode, not from the palette. */
-  .md-editor {
-    --md-color: rgb(var(--v-theme-on-surface));
+  .md-editor-previewOnly {
     --md-bk-color: rgb(var(--v-theme-surface)) !important;
-    --md-bk-hover-color: rgb(var(--v-theme-toplayer));
+  }
+  .md-editor-previewOnly .vuepress-theme {
+    --md-theme-color: rgb(var(--v-theme-on-surface));
+    --md-theme-heading-color: rgb(var(--v-theme-on-surface));
+    --md-theme-link-color: rgb(var(--v-theme-secondary));
+    --md-theme-link-hover-color: rgb(var(--v-theme-secondary));
+    --md-theme-code-inline-color: rgb(var(--v-theme-on-toplayer));
+    --md-theme-code-inline-bg-color: rgb(var(--v-theme-toplayer));
+    --md-theme-code-block-color: rgb(var(--v-theme-on-toplayer));
+    --md-theme-code-block-bg-color: rgb(var(--v-theme-toplayer));
+    --md-theme-code-line-number-color: rgb(var(--v-theme-on-toplayer));
+    --md-theme-table-stripe-color: rgb(var(--v-theme-toplayer));
+  }
+
+  /* The note editor fixes its light mode's text color, so it keeps RomM's boxes; only its dark text is faint. */
+  .md-editor:not(.md-editor-previewOnly)[data-theme="dark"] {
+    --md-color: #ffffff;
   }
 }

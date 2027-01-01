@@ -1027,15 +1027,20 @@ test("the High Contrast packs keep v1 readable where it ignores the palette", as
     ["layouts/Auth.vue", "text-shadow"],
     ["components/common/Navigation/SettingsDrawer.vue", "text-shadow"],
     ["components/Details/BackgroundHeader.vue", 'class="background-image"'],
+    ["components/Details/Info/GameInfo.vue", 'preview-theme="vuepress"'],
+    ["components/Details/MultiNoteManager.vue", 'preview-theme="vuepress"'],
   ]) {
     assert.ok(v1(path).includes(name), `${path} no longer has ${name}; recheck the packs' classic.css`);
   }
 
-  // Vuetify's own colors and strengths, and md-editor's, which no pack palette reaches.
+  // Vuetify's own colors and strengths, and md-editor's vuepress theme, which no pack palette reaches.
   const fixed = { blue: "#2196f3", grey: "#9e9e9e", red: "#f44336" };
   const strengths = { dark: { high: 1, medium: 0.7 }, light: { high: 0.87, medium: 0.6 } };
   const tonal = 0.12;
-  const markdown = { dark: { text: "#999999", ground: "#161b22" }, light: { text: "#3f4a54", ground: "#ffffff" } };
+  const markdown = {
+    dark: { ground: "#161b22", "--md-theme-color": "#999999", "--md-theme-heading-color": "#999999", "--md-theme-link-color": "#3eaf7c", "--md-theme-code-inline-color": "#e06c75", "--md-theme-code-block-color": "#999999" },
+    light: { ground: "#ffffff", "--md-theme-color": "#2c3e50", "--md-theme-heading-color": "#273849", "--md-theme-link-color": "#3eaf7c", "--md-theme-code-inline-color": "#476582", "--md-theme-code-block-color": "#ffffff" },
+  };
   const channels = (hex) => hexToRgbTriplet(hex).split(",").map(Number);
   const mix = (top, ground, alpha) =>
     `#${channels(top).map((c, i) => Math.round(c * alpha + channels(ground)[i] * (1 - alpha)).toString(16).padStart(2, "0")).join("")}`;
@@ -1086,9 +1091,16 @@ test("the High Contrast packs keep v1 readable where it ignores the palette", as
       }
       const chipTint = Number(declared(".bg-toplayer > .v-chip__underlay", "opacity") ?? tonal);
       check("red text in a top layer chip", textClass("romm-red"), mix(colors["on-toplayer"], colors.toplayer, chipTint));
-      const prose = color(declared(".md-editor", "--md-color")) ?? markdown[mode].text;
-      check("a summary or note", prose, ground(".md-editor", "--md-bk-color") ?? markdown[mode].ground);
-      check("code in a summary or note", prose, colors.toplayer);
+      const twice = Number(declared(".v-list-item-subtitle .v-list-item-subtitle", "opacity") ?? strength("medium")) * strength("medium");
+      check("the role on the profile page", mix(colors["on-background"], colors.background, twice), colors.background);
+      const page = ground(".md-editor-previewOnly", "--md-bk-color") ?? markdown[mode].ground;
+      for (const [name, stockColor] of Object.entries(markdown[mode])) {
+        if (name === "ground") continue;
+        check(`${name} in a summary or note`, color(declared(".md-editor-previewOnly .vuepress-theme", name)) ?? stockColor, name.includes("-code-") ? colors.toplayer : page);
+      }
+      // md-editor sets its light text in script; its dark text follows a variable.
+      const typed = mode === "light" ? "#3f4a54" : (declared('.md-editor:not(.md-editor-previewOnly)[data-theme="dark"]', "--md-color") ?? "#999999");
+      check("text in the note editor", typed, ground(".md-editor", "--md-bk-color") ?? markdown[mode].ground);
     }
     // v2 reads tokens, so none of these rules may reach it.
     for (const rule of rules) {

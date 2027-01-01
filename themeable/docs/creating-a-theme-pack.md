@@ -236,7 +236,7 @@ Some v1 text has no palette color behind it, so those packs need [custom CSS](#c
 - `.translucent` (the login, register, password reset and setup cards, and names, chips and buttons on covers) is tinted half black in dark mode and half white in light mode.
 - `.text-shadow` (the version on the login screen, the name over the profile picture) and `#language-selector` sit directly on a picture.
 - `.background-image` is the blurred cover behind a game's name.
-- `.text-blue`, `.text-grey` and `.text-red` are fixed colors, and `.md-editor` (summaries and notes) takes its colors from the mode.
+- `.text-blue`, `.text-grey` and `.text-red` are fixed colors, and `.md-editor-previewOnly` (summaries and notes) takes its background from the mode, and its text, heading, link and code colors from `.vuepress-theme` inside it.
 
 Give such text a solid background from your palette, and keep the rules away from v2:
 
@@ -246,7 +246,7 @@ Give such text a solid background from your palette, and keep the rules away fro
   .translucent,
   .text-shadow,
   #language-selector {
-    background: rgb(var(--v-theme-background)) !important;
+    background: rgb(var(--v-theme-surface)) !important;
   }
 }
 ```

@@ -980,6 +980,125 @@ test("every built-in pack keeps v1's text readable on its page, cards and top la
   assert.deepEqual(problems, []);
 });
 
+/** Flattens custom CSS into { within, selector, selectors, decls }, one per rule; `within` lists the blocks around it. */
+function cssRules(css) {
+  const rules = [];
+  const open = [{ within: [], decls: {} }];
+  for (const [, text, end] of css.replace(/\/\*[\s\S]*?\*\//g, "").matchAll(/([^{};]*)([{};])/g)) {
+    if (end === "{") {
+      const around = open.at(-1);
+      const selector = text.trim().replace(/\s+/g, " ");
+      const rule = { within: around.selector ? [...around.within, around.selector] : [], selector, selectors: selector.split(/,\s*/), decls: {} };
+      rules.push(rule);
+      open.push(rule);
+      continue;
+    }
+    const at = text.indexOf(":");
+    if (at > 0) open.at(-1).decls[text.slice(0, at).trim()] = text.slice(at + 1).trim();
+    if (end === "}") open.pop();
+  }
+  return rules;
+}
+
+test("the High Contrast packs keep v1 readable where it ignores the palette", async () => {
+  const { findPacks, openPackFiles } = await import("../lib/packfiles.mjs");
+  const { loadPack } = await import("../lib/pack.mjs");
+  const { parseVuetifyThemes } = await import("../lib/example.mjs");
+  const v1 = (path) => readFileSync(join(repo, "frontend/src", path), "utf8");
+  const stock = parseVuetifyThemes(v1("styles/themes.ts"));
+
+  // v1 draws text on pictures, or on a half see-through tint of them. A cover can be any color.
+  const pictures = ["#000000", "#ffffff"];
+  const common = v1("styles/common.css");
+  const tint = {};
+  for (const mode of ["dark", "light"]) {
+    const m = common.match(new RegExp(`\\.v-theme--${mode} \\.translucent \\{\\s*background: rgba\\((\\d+), (\\d+), (\\d+), ([\\d.]+)\\) !important`));
+    assert.ok(m, `v1 no longer tints .translucent in ${mode} mode; recheck the packs' classic.css`);
+    tint[mode] = { color: `#${m.slice(1, 4).map((c) => Number(c).toString(16).padStart(2, "0")).join("")}`, alpha: Number(m[4]) };
+  }
+  // The names the packs' custom CSS relies on; a release that renames one would silently undo the rule.
+  for (const [path, name] of [
+    ["views/Auth/Login.vue", 'class="translucent'],
+    ["views/Auth/Register.vue", 'class="translucent'],
+    ["views/Auth/ResetPassword.vue", 'class="translucent'],
+    ["views/Auth/Setup.vue", 'class="translucent'],
+    ["views/Auth/Login.vue", "text-blue"],
+    ["layouts/Auth.vue", 'id="language-selector"'],
+    ["layouts/Auth.vue", "text-shadow"],
+    ["components/common/Navigation/SettingsDrawer.vue", "text-shadow"],
+    ["components/Details/BackgroundHeader.vue", 'class="background-image"'],
+  ]) {
+    assert.ok(v1(path).includes(name), `${path} no longer has ${name}; recheck the packs' classic.css`);
+  }
+
+  // Vuetify's own colors and strengths, and md-editor's, which no pack palette reaches.
+  const fixed = { blue: "#2196f3", grey: "#9e9e9e", red: "#f44336" };
+  const strengths = { dark: { high: 1, medium: 0.7 }, light: { high: 0.87, medium: 0.6 } };
+  const tonal = 0.12;
+  const markdown = { dark: { text: "#999999", ground: "#161b22" }, light: { text: "#3f4a54", ground: "#ffffff" } };
+  const channels = (hex) => hexToRgbTriplet(hex).split(",").map(Number);
+  const mix = (top, ground, alpha) =>
+    `#${channels(top).map((c, i) => Math.round(c * alpha + channels(ground)[i] * (1 - alpha)).toString(16).padStart(2, "0")).join("")}`;
+
+  const problems = [];
+  const packs = findPacks(join(here, "../packs")).map((found) => loadPack(openPackFiles(found))).filter(({ pack }) => pack.id.startsWith("contrast-"));
+  assert.equal(packs.length, 2, "both High Contrast packs are found");
+  for (const { files, pack } of packs) {
+    const rules = cssRules(files.read(pack.extraCss).toString("utf8"));
+    for (const mode of ["dark", "light"]) {
+      const colors = { ...stock[mode], ...pack.vuetify[mode] };
+      const declared = (selector, property) =>
+        rules.filter((r) => r.selectors.includes(selector) || r.selectors.includes(`.v-theme--${mode} ${selector}`)).findLast((r) => property in r.decls)?.decls[property];
+      const color = (value) => colors[value?.match(/^rgb\(var\(--v-theme-([a-z-]+)\)\)/)?.[1]];
+      // v1 marks these backgrounds !important, so a pack's rule only wins if it does too.
+      const ground = (selector, property) => {
+        const value = declared(selector, property);
+        return value?.endsWith("!important") ? color(value) : undefined;
+      };
+      const textClass = (name) => color(declared(`.text-${name}`, "color")) ?? colors[name] ?? fixed[name];
+      const strength = (name) => Number(declared(`.v-theme--${mode}`, `--v-${name}-emphasis-opacity`) ?? strengths[mode][name]);
+      const faded = (under) => mix(colors["on-surface"], under, strength("high") * strength("medium"));
+      const check = (what, text, under) => {
+        const ratio = contrast(text, under);
+        if (ratio < 7) problems.push(`${pack.id}: ${mode} ${what} is ${ratio.toFixed(2)}:1, ${text} on ${under}; needs 7:1`);
+      };
+
+      const tinted = pictures.map((picture) => mix(tint[mode].color, picture, tint[mode].alpha));
+      for (const [selector, seen] of [[".translucent", tinted], [".text-shadow", pictures], ["#language-selector", pictures]]) {
+        const own = ground(selector, "background");
+        for (const under of own ? [own] : seen) {
+          check(`${selector} text`, color(declared(selector, "color")) ?? colors["on-background"], under);
+          check(`${selector} field label`, faded(under), under);
+          if (selector !== ".translucent") continue;
+          for (const name of ["primary", "accent", "romm-red", "blue"]) check(`${selector} .text-${name}`, textClass(name), under);
+        }
+      }
+      const banner = declared(".background-image", "visibility") === "hidden" ? [colors.surface] : pictures;
+      for (const under of banner) {
+        check("game name on its banner", colors["on-background"], under);
+        check("platform chip on the banner", colors["on-background"], mix(colors["on-background"], under, tonal));
+      }
+
+      for (const at of ["background", "surface", "toplayer"]) {
+        for (const name of ["primary", "accent", "romm-red", "romm-green", "romm-gray", ...Object.keys(fixed)]) check(`.text-${name} on ${at}`, textClass(name), colors[at]);
+        // Field labels fade twice: body strength on the field, secondary strength on the label.
+        check(`field label on ${at}`, faded(colors[at]), colors[at]);
+      }
+      const chipTint = Number(declared(".bg-toplayer > .v-chip__underlay", "opacity") ?? tonal);
+      check("red text in a top layer chip", textClass("romm-red"), mix(colors["on-toplayer"], colors.toplayer, chipTint));
+      const prose = color(declared(".md-editor", "--md-color")) ?? markdown[mode].text;
+      check("a summary or note", prose, ground(".md-editor", "--md-bk-color") ?? markdown[mode].ground);
+      check("code in a summary or note", prose, colors.toplayer);
+    }
+    // v2 reads tokens, so none of these rules may reach it.
+    for (const rule of rules) {
+      const outer = rule.within[0] ?? rule.selector;
+      if (outer !== "&:not(.r-v2)") problems.push(`${pack.id}: "${rule.selector}" also applies to v2; put it inside &:not(.r-v2)`);
+    }
+  }
+  assert.deepEqual(problems, []);
+});
+
 test("pack tags are validated, and the schema agrees with the validator", async () => {
   const { PACK_TAGS_MAX } = await import("../lib/pack.mjs");
   const check = (tags) => validatePack({ files: folderFiles(tmpdir()), pack: { id: "t", name: "T", tags } }).errors.join();

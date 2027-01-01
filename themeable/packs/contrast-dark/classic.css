@@ -1,4 +1,52 @@
-/* v1 fades secondary text by mode; light mode's 0.6 leaves it under 7:1. */
-.v-theme--light {
-  --v-medium-emphasis-opacity: 0.7;
+/* RomM's classic v1 interface only: what its palette in theme.json can't reach. */
+&:not(.r-v2) {
+  /* Light mode fades body and secondary text; give it dark mode's strength. */
+  .v-theme--light {
+    --v-high-emphasis-opacity: 1;
+    --v-medium-emphasis-opacity: 0.7;
+  }
+
+  /* v1 puts this text on covers, avatars and the login picture, tinted black or white by mode. */
+  .translucent,
+  .text-shadow,
+  #language-selector {
+    background: rgb(var(--v-theme-background)) !important;
+  }
+  .text-shadow {
+    color: rgb(var(--v-theme-on-background));
+    text-shadow: none !important;
+  }
+
+  /* The blurred cover behind a game's name can be any color. */
+  .background-image {
+    visibility: hidden;
+  }
+
+  /* primary also fills buttons under white text, so as text it takes the secondary color. */
+  .text-primary {
+    color: rgb(var(--v-theme-secondary));
+  }
+
+  /* Vuetify's own fixed colors. */
+  .text-blue {
+    color: rgb(var(--v-theme-info));
+  }
+  .text-grey {
+    color: rgb(var(--v-theme-romm-gray));
+  }
+  .text-red {
+    color: rgb(var(--v-theme-romm-red));
+  }
+
+  /* These chips already have a fill; a second tint brings their red text under 7:1. */
+  .bg-toplayer > .v-chip__underlay {
+    opacity: 0;
+  }
+
+  /* Summaries and notes take their colors from the mode, not from the palette. */
+  .md-editor {
+    --md-color: rgb(var(--v-theme-on-surface));
+    --md-bk-color: rgb(var(--v-theme-surface)) !important;
+    --md-bk-hover-color: rgb(var(--v-theme-toplayer));
+  }
 }

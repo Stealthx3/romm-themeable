@@ -229,7 +229,29 @@ RomM's older interface (users can still switch to it) doesn't read design tokens
 }
 ```
 
-v1 picks white or black text for each color from RomM's stock palette, not from yours: white on the stock dark `background`, `surface` and `toplayer`, black on the light ones. If your pack makes dark mode light or light mode dark, also set the text colors `on-background`, `on-surface` and `on-toplayer`, and `toplayer` itself, or the text disappears. The built-in `contrast-dark` and `contrast-light` packs do this.
+v1 picks white or black text for each color from RomM's stock palette, not from yours: white on the stock dark `background`, `surface` and `toplayer`, black on the light ones. If your pack makes dark mode light or light mode dark, also set the text colors `on-background`, `on-surface` and `on-toplayer`, and `toplayer` itself, or the text disappears.
+
+Some v1 text has no palette color behind it, so those packs need [custom CSS](#custom-css) too:
+
+- `.translucent` (the login, register, password reset and setup cards, and names, chips and buttons on covers) is tinted half black in dark mode and half white in light mode.
+- `.text-shadow` (the version on the login screen, the name over the profile picture) and `#language-selector` sit directly on a picture.
+- `.background-image` is the blurred cover behind a game's name.
+- `.text-blue`, `.text-grey` and `.text-red` are fixed colors, and `.md-editor` (summaries and notes) takes its colors from the mode.
+
+Give such text a solid background from your palette, and keep the rules away from v2:
+
+```css
+/* v2 puts the class r-v2 on the page's root element; v1 doesn't */
+&:not(.r-v2) {
+  .translucent,
+  .text-shadow,
+  #language-selector {
+    background: rgb(var(--v-theme-background)) !important;
+  }
+}
+```
+
+`!important` is needed there because v1's own rule has it. `primary` colors both button backgrounds under white text and text on your page; if one color can't do both, set `.text-primary` separately. `classic.css` in the built-in `contrast-dark` and `contrast-light` packs is a complete example.
 
 ## What gets checked
 

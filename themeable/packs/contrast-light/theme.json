@@ -100,6 +100,7 @@
     "dark": {
       "primary": "#0b3fa8",
       "secondary": "#0b3fa8",
+      "accent": "#7a2e00",
       "background": "#ffffff",
       "surface": "#ffffff",
       "error": "#a50e0e",
@@ -111,11 +112,13 @@
       "toplayer": "#f3f3f3",
       "on-toplayer": "#000000",
       "romm-red": "#a50e0e",
+      "romm-gray": "#474747",
       "romm-green": "#0a5424"
     },
     "light": {
       "primary": "#0b3fa8",
       "secondary": "#0b3fa8",
+      "accent": "#7a2e00",
       "background": "#ffffff",
       "surface": "#ffffff",
       "error": "#a50e0e",
@@ -127,6 +130,7 @@
       "toplayer": "#f3f3f3",
       "on-toplayer": "#000000",
       "romm-red": "#a50e0e",
+      "romm-gray": "#474747",
       "romm-green": "#0a5424"
     }
   },

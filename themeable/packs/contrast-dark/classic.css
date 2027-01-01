@@ -1,5 +1,5 @@
-/* RomM's classic v1 interface only: what its palette in theme.json can't reach. */
-&:not(.r-v2) {
+/* RomM's classic v1 interface only: what its palette in theme.json can't reach. The second selector is for apps that scope a theme to part of the page. */
+&:is(html:not(.r-v2), html:not(.r-v2) *) {
   /* Light mode fades body and secondary text; give it dark mode's strength. */
   .v-theme--light {
     --v-high-emphasis-opacity: 1;

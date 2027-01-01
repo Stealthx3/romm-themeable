@@ -1125,9 +1125,11 @@ test("the High Contrast packs keep v1 readable where it ignores the palette", as
       }
     }
     // v2 reads tokens, so none of these rules may reach it.
+    // The first half matches here, where & is the page's root; the second where another app scopes the sheet to its content.
+    const v1Only = "&:is(html:not(.r-v2), html:not(.r-v2) *)";
     for (const rule of rules) {
       const outer = rule.within[0] ?? rule.selector;
-      if (outer !== "&:not(.r-v2)") problems.push(`${pack.id}: "${rule.selector}" also applies to v2; put it inside &:not(.r-v2)`);
+      if (outer !== v1Only) problems.push(`${pack.id}: "${rule.selector}" is outside ${v1Only}, so it can reach v2 or stop working in another app`);
     }
   }
   assert.deepEqual(problems, []);

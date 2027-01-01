@@ -1123,6 +1123,9 @@ test("the High Contrast packs keep v1 readable where it ignores the palette", as
         // Color alone can be missed, so the ring is also clearly thicker.
         if (focus.width < edge.width + 1 || focus.hex === edge.hex) problems.push(`${pack.id}: ${mode} ${what} looks the same with and without keyboard focus`);
       }
+      // v1 strips button padding, and the focus ring is drawn inside the button.
+      const room = parseInt(declared("#container .v-btn.bg-toplayer", "padding-inline") ?? 0) - line(".v-btn:focus-visible:enabled", "outline").width;
+      if (room < 4) problems.push(`${pack.id}: ${mode} button text is ${room}px from its focus ring; needs 4px`);
     }
     // v2 reads tokens, so none of these rules may reach it.
     // The first half matches here, where & is the page's root; the second where another app scopes the sheet to its content.

@@ -88,6 +88,7 @@
   #container .v-btn:enabled {
     outline: 1px solid #6b6b6b;
     outline-offset: -1px;
+    padding-inline: 8px;
   }
   #container .v-field--focused {
     outline: 3px solid #000000;

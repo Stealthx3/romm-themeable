@@ -33,7 +33,7 @@ services:
 
 **First start:** replace every `/path/to/...` with a folder on the host, fill in every `REQUIRED` value (`openssl rand -hex 32` makes a good secret), run `docker compose up -d` from the clone's root, and open `http://<host>/` to create the admin account. The themes folder must be writable, because Branding saves its choice there.
 
-**Upgrading:** back up the database, set the image tag to the new RomM release, then run `docker compose pull && docker compose up -d`. The tag in the compose file always matches [`ROMM_VERSION`](ROMM_VERSION); the release workflow updates both. Each image is tagged three ways: with the RomM release it is built from (`:5.4.1`, which moves to each module release on that RomM release), with the full release (`:<module>-<RomM>`, for example `:2.0.5-5.4.1`, which never moves), and `:latest`.
+**Upgrading:** back up the database, set the image tag to the new RomM release, then run `docker compose pull && docker compose up -d`. The tag in the compose file always matches [`ROMM_VERSION`](ROMM_VERSION); the release workflow updates both. Each image is tagged three ways: with the RomM release it is built from (`:5.4.1`, which moves to each module release on that RomM release), with the full release (`:<module>-<RomM>`, for example `:2.0.6-5.4.1`, which never moves), and `:latest`.
 
 **Building the image yourself:** uncomment the `build:` block in the compose file and run `docker compose up -d --build`, or build directly from the repository root:
 

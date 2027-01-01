@@ -1024,6 +1024,10 @@ test("the High Contrast packs keep v1 readable where it ignores the palette", as
     ["views/Auth/Setup.vue", 'class="translucent'],
     ["views/Auth/Login.vue", "text-blue"],
     ["layouts/Auth.vue", 'id="language-selector"'],
+    ["layouts/Auth.vue", 'id="container"'],
+    ["views/Auth/Login.vue", 'class="bg-toplayer'],
+    ["views/Auth/Register.vue", 'class="bg-toplayer'],
+    ["views/Auth/ResetPassword.vue", 'class="bg-toplayer'],
     ["layouts/Auth.vue", "text-shadow"],
     ["components/common/Navigation/SettingsDrawer.vue", "text-shadow"],
     ["components/Details/BackgroundHeader.vue", 'class="background-image"'],
@@ -1101,6 +1105,24 @@ test("the High Contrast packs keep v1 readable where it ignores the palette", as
       // md-editor sets its light text in script; its dark text follows a variable.
       const typed = mode === "light" ? "#3f4a54" : (declared('.md-editor:not(.md-editor-previewOnly)[data-theme="dark"]', "--md-color") ?? "#999999");
       check("text in the note editor", typed, ground(".md-editor", "--md-bk-color") ?? markdown[mode].ground);
+
+      // Buttons and fields on the sign-in, register, reset and setup pages.
+      const line = (selector, property) => {
+        const [, width, hex] = declared(`#container ${selector}`, property)?.match(/^(\d+)px solid (#[0-9a-f]{6})$/) ?? [];
+        return { width: Number(width ?? 0), hex };
+      };
+      for (const [what, edge, focus] of [
+        ["field", line(".v-field", "border-bottom"), line(".v-field--focused", "outline")],
+        ["button", line(".v-btn.bg-toplayer", "outline"), line(".v-btn:focus-visible:enabled", "outline")],
+      ]) {
+        for (const [name, { hex }, token] of [["edge", edge, "--r-color-border"], ["focus ring", focus, "--r-color-focus"]]) {
+          if (hex !== pack.tokens[mode][token]) problems.push(`${pack.id}: ${mode} ${what} ${name} is ${hex}, not the pack's ${token}`);
+          const ratio = hex ? Math.min(contrast(hex, colors.surface), contrast(hex, colors.toplayer)) : 1;
+          if (ratio < 3) problems.push(`${pack.id}: ${mode} ${what} ${name} is ${ratio.toFixed(2)}:1 against the card; needs 3:1`);
+        }
+        // Color alone can be missed, so the ring is also clearly thicker.
+        if (focus.width < edge.width + 1 || focus.hex === edge.hex) problems.push(`${pack.id}: ${mode} ${what} looks the same with and without keyboard focus`);
+      }
     }
     // v2 reads tokens, so none of these rules may reach it.
     for (const rule of rules) {

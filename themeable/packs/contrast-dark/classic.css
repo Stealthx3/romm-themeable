@@ -78,4 +78,23 @@
   .md-editor:not(.md-editor-previewOnly)[data-theme="dark"] {
     --md-color: #ffffff;
   }
+
+  /* #container is the sign-in, register, reset and setup pages. v1 can't read the pack's tokens, so these repeat them. */
+  #container .v-field {
+    border-bottom: 2px solid #8f8f8f;
+  }
+  /* Setup's first step has an empty, disabled button; the submit buttons keep their edge while disabled. */
+  #container .v-btn.bg-toplayer,
+  #container .v-btn:enabled {
+    outline: 1px solid #8f8f8f;
+    outline-offset: -1px;
+  }
+  #container .v-field--focused {
+    outline: 3px solid #ffd400;
+    outline-offset: 3px;
+  }
+  #container .v-btn:focus-visible:enabled {
+    outline: 3px solid #ffd400;
+    outline-offset: -3px;
+  }
 }
